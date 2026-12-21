@@ -1,0 +1,545 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "postgresql"
+ url = "postgresql://campus@127.0.0.1:55432/campus_demo?schema=campus_demo_v1"
+}
+
+model Runtime {
+  id Int @id
+  marker String
+  generation String
+  elapsed Int
+  rev Int
+  next_id Int
+
+  @@map("runtime")
+}
+
+model Campus {
+  id Int @id
+  college String
+  name String
+  rows_PickupPoint_campus PickupPoint[] @relation("PickupPoint_campus")
+  rows_StudentProfile_campus StudentProfile[] @relation("StudentProfile_campus")
+  rows_CampusDropGroup_campus CampusDropGroup[] @relation("CampusDropGroup_campus")
+  rows_DemandRequest_campus DemandRequest[] @relation("DemandRequest_campus")
+  rows_ReverseRequest_campus ReverseRequest[] @relation("ReverseRequest_campus")
+  rows_Cart_campus Cart[] @relation("Cart_campus")
+  rows_Order_campus Order[] @relation("Order_campus")
+  @@map("campus")
+}
+
+model PickupPoint {
+  id Int @id
+  campus Int
+  ref_campus Campus @relation("PickupPoint_campus",fields:[campus],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  name String
+  @@unique([campus,name])
+  rows_StudentProfile_point StudentProfile[] @relation("StudentProfile_point")
+  rows_CampusDropGroup_point CampusDropGroup[] @relation("CampusDropGroup_point")
+  rows_DemandRequest_point DemandRequest[] @relation("DemandRequest_point")
+  rows_Cart_point Cart[] @relation("Cart_point")
+  rows_Order_point Order[] @relation("Order_point")
+  @@map("pickup_point")
+}
+
+model Restaurant {
+  id Int @id
+  name String
+  rating Float
+  cuisine String
+  capacity Int
+  prep Int
+  pass Boolean
+  cost Int
+  rows_HomeChef_kitchen HomeChef? @relation("HomeChef_kitchen")
+  rows_MenuItem_kitchen MenuItem[] @relation("MenuItem_kitchen")
+  rows_User_kitchen User[] @relation("User_kitchen")
+  rows_Follower_kitchen Follower[] @relation("Follower_kitchen")
+  rows_CampusDropGroup_kitchen CampusDropGroup[] @relation("CampusDropGroup_kitchen")
+  rows_RestaurantBid_kitchen RestaurantBid[] @relation("RestaurantBid_kitchen")
+  rows_Order_kitchen Order[] @relation("Order_kitchen")
+  @@map("kitchen")
+}
+
+model HomeChef {
+  id Int @id
+  kitchen Int @unique
+  ref_kitchen Restaurant @relation("HomeChef_kitchen",fields:[kitchen],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  chef String
+  city String
+  portrait Int
+  story String
+  reviews Json
+
+  @@map("home_chef")
+}
+
+model FoodCategory {
+  id Int @id
+  name String @unique
+  rows_MenuItem_category MenuItem[] @relation("MenuItem_category")
+  @@map("category")
+}
+
+model MenuItem {
+  id Int @id
+  kitchen Int
+  ref_kitchen Restaurant @relation("MenuItem_kitchen",fields:[kitchen],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  category Int
+  ref_category FoodCategory @relation("MenuItem_category",fields:[category],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  name String
+  price Int
+  original Int
+  image Int
+  veg Boolean
+  eligible Boolean
+  ingredients String
+  allergens String
+  available Boolean
+  @@index([kitchen,available])
+  rows_Favorite_item Favorite[] @relation("Favorite_item")
+  rows_RestaurantBid_item RestaurantBid[] @relation("RestaurantBid_item")
+  rows_ReverseOffer_item ReverseOffer[] @relation("ReverseOffer_item")
+  rows_CartItem_item CartItem[] @relation("CartItem_item")
+  rows_OrderItem_item OrderItem[] @relation("OrderItem_item")
+  @@map("menu_item")
+}
+
+model User {
+  id Int @id
+  handle String @unique
+  role String
+  kitchen Int?
+  ref_kitchen Restaurant? @relation("User_kitchen",fields:[kitchen],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  demo Boolean
+  pass_hash String?
+  rows_StudentProfile_owner StudentProfile? @relation("StudentProfile_owner")
+  rows_FoodPreference_owner FoodPreference[] @relation("FoodPreference_owner")
+  rows_Favorite_owner Favorite[] @relation("Favorite_owner")
+  rows_Follower_owner Follower[] @relation("Follower_owner")
+  rows_Subscription_owner Subscription? @relation("Subscription_owner")
+  rows_CampusDropParticipant_owner CampusDropParticipant[] @relation("CampusDropParticipant_owner")
+  rows_DemandRequest_creator DemandRequest[] @relation("DemandRequest_creator")
+  rows_DemandParticipant_owner DemandParticipant[] @relation("DemandParticipant_owner")
+  rows_ReverseRequest_owner ReverseRequest[] @relation("ReverseRequest_owner")
+  rows_Cart_owner Cart? @relation("Cart_owner")
+  rows_Order_owner Order[] @relation("Order_owner")
+  rows_MealSchedule_owner MealSchedule[] @relation("MealSchedule_owner")
+  rows_MealTransfer_sender MealTransfer[] @relation("MealTransfer_sender")
+  rows_MealTransfer_recipient MealTransfer[] @relation("MealTransfer_recipient")
+  rows_MealCreditLedger_owner MealCreditLedger[] @relation("MealCreditLedger_owner")
+  rows_Notification_owner Notification[] @relation("Notification_owner")
+  rows_AuditLog_actor AuditLog[] @relation("AuditLog_actor")
+  rows_Receipt_owner Receipt[] @relation("Receipt_owner")
+  @@map("account")
+}
+
+model StudentProfile {
+  id Int @id
+  owner Int @unique
+  ref_owner User @relation("StudentProfile_owner",fields:[owner],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  name String
+  campus Int
+  ref_campus Campus @relation("StudentProfile_campus",fields:[campus],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  point Int
+  ref_point PickupPoint @relation("StudentProfile_point",fields:[point],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  residence String
+  diet String
+  budget Int
+  language String
+
+  @@map("student")
+}
+
+model FoodPreference {
+  id Int @id @default(autoincrement())
+  owner Int
+  ref_owner User @relation("FoodPreference_owner",fields:[owner],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  cuisine String
+  @@unique([owner,cuisine])
+
+  @@map("preference")
+}
+
+model Favorite {
+  id Int @id @default(autoincrement())
+  owner Int
+  ref_owner User @relation("Favorite_owner",fields:[owner],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  item Int
+  ref_item MenuItem @relation("Favorite_item",fields:[item],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  @@unique([owner,item])
+
+  @@map("favorite")
+}
+
+model Follower {
+  id Int @id @default(autoincrement())
+  owner Int
+  ref_owner User @relation("Follower_owner",fields:[owner],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  kitchen Int
+  ref_kitchen Restaurant @relation("Follower_kitchen",fields:[kitchen],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  @@unique([owner,kitchen])
+
+  @@map("follower")
+}
+
+model SubscriptionPlan {
+  id Int @id
+  name String
+  price Int
+  meals Int
+  active Boolean
+  rows_Subscription_plan Subscription[] @relation("Subscription_plan")
+  @@map("plan")
+}
+
+model Subscription {
+  id Int @id
+  owner Int @unique
+  ref_owner User @relation("Subscription_owner",fields:[owner],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  plan Int
+  ref_plan SubscriptionPlan @relation("Subscription_plan",fields:[plan],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  balance Int
+  expires Int
+  paused Int?
+  version Int
+
+  @@map("subscription")
+}
+
+model CampusDropGroup {
+  id Int @id
+  campus Int
+  ref_campus Campus @relation("CampusDropGroup_campus",fields:[campus],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  point Int
+  ref_point PickupPoint @relation("CampusDropGroup_point",fields:[point],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  kitchen Int
+  ref_kitchen Restaurant @relation("CampusDropGroup_kitchen",fields:[kitchen],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  slot Int
+  cutoff Int
+  capacity Int
+  peers Int
+  @@unique([kitchen,campus,point,slot])
+  @@index([campus,cutoff])
+  rows_CampusDropParticipant_group_id CampusDropParticipant[] @relation("CampusDropParticipant_group_id")
+  rows_Cart_drop_id Cart[] @relation("Cart_drop_id")
+  rows_Order_drop_id Order[] @relation("Order_drop_id")
+  rows_DeliveryBatch_group_id DeliveryBatch[] @relation("DeliveryBatch_group_id")
+  @@map("drop_group")
+}
+
+model CampusDropParticipant {
+  id Int @id @default(autoincrement())
+  group_id Int
+  ref_group_id CampusDropGroup @relation("CampusDropParticipant_group_id",fields:[group_id],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  owner Int
+  ref_owner User @relation("CampusDropParticipant_owner",fields:[owner],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  paid Boolean
+  @@unique([group_id,owner])
+
+  @@map("drop_member")
+}
+
+model DemandRequest {
+  id Int @id
+  creator Int?
+  ref_creator User? @relation("DemandRequest_creator",fields:[creator],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  food String
+  cuisine String
+  max_price Int
+  min_count Int
+  max_count Int
+  campus Int
+  ref_campus Campus @relation("DemandRequest_campus",fields:[campus],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  point Int
+  ref_point PickupPoint @relation("DemandRequest_point",fields:[point],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  slot Int
+  deadline Int
+  peers Int
+  committed Int
+  status String
+  @@index([campus,deadline])
+  rows_RestaurantBid_demand RestaurantBid[] @relation("RestaurantBid_demand")
+  rows_DemandParticipant_demand DemandParticipant[] @relation("DemandParticipant_demand")
+  @@map("demand")
+}
+
+model RestaurantBid {
+  id Int @id
+  demand Int
+  ref_demand DemandRequest @relation("RestaurantBid_demand",fields:[demand],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  item Int
+  ref_item MenuItem @relation("RestaurantBid_item",fields:[item],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  kitchen Int
+  ref_kitchen Restaurant @relation("RestaurantBid_kitchen",fields:[kitchen],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  price Int
+  minimum Int
+  portions Int
+  expires Int
+  active Boolean
+  selected Boolean
+  @@index([demand,active])
+  @@index([kitchen])
+  rows_DemandParticipant_bid DemandParticipant[] @relation("DemandParticipant_bid")
+  rows_Cart_bid_id Cart[] @relation("Cart_bid_id")
+  rows_Order_bid_id Order[] @relation("Order_bid_id")
+  @@map("bid")
+}
+
+model DemandParticipant {
+  id Int @id @default(autoincrement())
+  demand Int
+  ref_demand DemandRequest @relation("DemandParticipant_demand",fields:[demand],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  owner Int
+  ref_owner User @relation("DemandParticipant_owner",fields:[owner],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  bid Int?
+  ref_bid RestaurantBid? @relation("DemandParticipant_bid",fields:[bid],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  paid Boolean
+  @@unique([demand,owner])
+
+  @@map("demand_member")
+}
+
+model ReverseRequest {
+  id Int @id @default(autoincrement())
+  owner Int
+  ref_owner User @relation("ReverseRequest_owner",fields:[owner],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  campus Int
+  ref_campus Campus @relation("ReverseRequest_campus",fields:[campus],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  prompt String
+  criteria Json
+  budget Int
+  created Int
+  @@index([owner,created])
+  rows_ReverseOffer_request ReverseOffer[] @relation("ReverseOffer_request")
+  @@map("reverse_request")
+}
+
+model ReverseOffer {
+  id Int @id @default(autoincrement())
+  request Int
+  ref_request ReverseRequest @relation("ReverseOffer_request",fields:[request],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  item Int
+  ref_item MenuItem @relation("ReverseOffer_item",fields:[item],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  total Int
+  expires Int
+  @@unique([request,item])
+
+  @@map("reverse_offer")
+}
+
+model Cart {
+  id Int @id
+  owner Int @unique
+  ref_owner User @relation("Cart_owner",fields:[owner],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  campus Int
+  ref_campus Campus @relation("Cart_campus",fields:[campus],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  point Int
+  ref_point PickupPoint @relation("Cart_point",fields:[point],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  slot Int
+  method String
+  note String
+  frequency String
+  service String
+  drop_id Int?
+  ref_drop_id CampusDropGroup? @relation("Cart_drop_id",fields:[drop_id],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  bid_id Int?
+  ref_bid_id RestaurantBid? @relation("Cart_bid_id",fields:[bid_id],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  max_total Int?
+  expires Int?
+  schedule_id Int?
+  rows_CartItem_cart CartItem[] @relation("CartItem_cart")
+  @@map("cart")
+}
+
+model CartItem {
+  id Int @id @default(autoincrement())
+  cart Int
+  ref_cart Cart @relation("CartItem_cart",fields:[cart],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  item Int
+  ref_item MenuItem @relation("CartItem_item",fields:[item],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  quantity Int
+  @@unique([cart,item])
+
+  @@map("cart_item")
+}
+
+model Order {
+  id Int @id
+  owner Int
+  ref_owner User @relation("Order_owner",fields:[owner],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  kitchen Int
+  ref_kitchen Restaurant @relation("Order_kitchen",fields:[kitchen],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  campus Int
+  ref_campus Campus @relation("Order_campus",fields:[campus],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  point Int
+  ref_point PickupPoint @relation("Order_point",fields:[point],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  slot Int
+  note String
+  frequency String
+  service String
+  drop_id Int?
+  ref_drop_id CampusDropGroup? @relation("Order_drop_id",fields:[drop_id],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  bid_id Int?
+  ref_bid_id RestaurantBid? @relation("Order_bid_id",fields:[bid_id],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  stage Int
+  placed Int
+  updated Int
+  sample Boolean
+  subtotal Int
+  discount Int
+  fee Int
+  credit Int
+  savings Int
+  participants Int
+  pass_ok Boolean
+  @@index([owner,placed])
+  @@index([kitchen,slot,stage])
+  @@index([campus,placed])
+  rows_OrderItem_order_id OrderItem[] @relation("OrderItem_order_id")
+  rows_Payment_order_id Payment? @relation("Payment_order_id")
+  rows_MealSchedule_order_id MealSchedule? @relation("MealSchedule_order_id")
+  rows_DeliveryBatch_order_id DeliveryBatch? @relation("DeliveryBatch_order_id")
+  rows_PickupToken_order_id PickupToken? @relation("PickupToken_order_id")
+  rows_MealCreditLedger_order_id MealCreditLedger[] @relation("MealCreditLedger_order_id")
+  rows_Review_order_id Review? @relation("Review_order_id")
+  @@map("meal_order")
+}
+
+model OrderItem {
+  id Int @id @default(autoincrement())
+  order_id Int
+  ref_order_id Order @relation("OrderItem_order_id",fields:[order_id],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  item Int
+  ref_item MenuItem @relation("OrderItem_item",fields:[item],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  quantity Int
+  unit_price Int
+  @@unique([order_id,item])
+
+  @@map("order_item")
+}
+
+model Payment {
+  id Int @id @default(autoincrement())
+  order_id Int @unique
+  ref_order_id Order @relation("Payment_order_id",fields:[order_id],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  method String
+  total Int
+  credits Int
+  refunded Boolean
+
+  @@map("payment")
+}
+
+model MealSchedule {
+  id Int @id @default(autoincrement())
+  owner Int
+  ref_owner User @relation("MealSchedule_owner",fields:[owner],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  order_id Int @unique
+  ref_order_id Order @relation("MealSchedule_order_id",fields:[order_id],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  slot Int
+
+  @@map("schedule")
+}
+
+model DeliveryBatch {
+  id Int @id @default(autoincrement())
+  order_id Int @unique
+  ref_order_id Order @relation("DeliveryBatch_order_id",fields:[order_id],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  group_id Int?
+  ref_group_id CampusDropGroup? @relation("DeliveryBatch_group_id",fields:[group_id],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  stage Int
+
+  @@map("batch")
+}
+
+model PickupToken {
+  id Int @id @default(autoincrement())
+  order_id Int @unique
+  ref_order_id Order @relation("PickupToken_order_id",fields:[order_id],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  proof String @unique
+  expires Int
+  used Boolean
+
+  @@map("pickup_token")
+}
+
+model MealTransfer {
+  id Int @id @default(autoincrement())
+  sender Int
+  ref_sender User @relation("MealTransfer_sender",fields:[sender],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  recipient Int
+  ref_recipient User @relation("MealTransfer_recipient",fields:[recipient],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  created Int
+  rows_MealCreditLedger_transfer_id MealCreditLedger[] @relation("MealCreditLedger_transfer_id")
+  @@map("transfer")
+}
+
+model MealCreditLedger {
+  id Int @id @default(autoincrement())
+  owner Int
+  ref_owner User @relation("MealCreditLedger_owner",fields:[owner],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  delta Int
+  balance Int
+  reason String
+  order_id Int?
+  ref_order_id Order? @relation("MealCreditLedger_order_id",fields:[order_id],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  transfer_id Int?
+  ref_transfer_id MealTransfer? @relation("MealCreditLedger_transfer_id",fields:[transfer_id],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  purchase_price Int?
+  created Int
+  @@unique([owner,order_id,reason])
+  @@index([owner,created])
+
+  @@map("ledger")
+}
+
+model Notification {
+  id Int @id @default(autoincrement())
+  owner Int
+  ref_owner User @relation("Notification_owner",fields:[owner],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  message String
+  destination String
+  seen Boolean
+  @@index([owner,seen])
+
+  @@map("notification")
+}
+
+model Review {
+  id Int @id @default(autoincrement())
+  order_id Int @unique
+  ref_order_id Order @relation("Review_order_id",fields:[order_id],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  stars Int
+  comment String
+
+  @@map("review")
+}
+
+model AuditLog {
+  id Int @id @default(autoincrement())
+  actor Int?
+  ref_actor User? @relation("AuditLog_actor",fields:[actor],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  action String
+  revision Int
+  created Int
+  @@index([actor,revision])
+
+  @@map("audit_log")
+}
+
+model Receipt {
+  id Int @id @default(autoincrement())
+  owner Int
+  ref_owner User @relation("Receipt_owner",fields:[owner],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  request_key String
+  fingerprint String
+  result Json
+  @@unique([owner,request_key])
+
+  @@map("receipt")
+}
+

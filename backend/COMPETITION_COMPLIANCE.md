@@ -1,0 +1,24 @@
+# Campus+ connected application review
+
+An independent student concept for Swiggy Food for Thought 2.0.
+
+This addendum covers the local backend and API integration on 21 December 2026. The [frontend review](../frontend/COMPETITION_COMPLIANCE.md) records the offline phase. The original frontend-only scope has been extended by the explicit backend request. PASS describes local implementation evidence only. Overall eligibility, approvals and submission remain unverified.
+
+| Requirement | Status | Evidence and outstanding work |
+|---|---|---|
+| One student need and functional demonstration | PASS | The [walkthrough](../README.md) connects one lunch budget to regional food, group demand, shared pickup and credits. [Tests](TEST_RESULTS.md) exercise the order lifecycle. |
+| Independent identity | PASS | Existing [footer](../frontend/src/components/Layout.tsx) names the concept and says that kitchens, prices, availability, transactions and MCP are simulated or disconnected. |
+| Private development | PASS | Loopback-only listeners, local fixture database and private npm packages. No deployment, public repository, submission, recording or external publishing step. |
+| Simulated features | PASS | All five services, peer commitments, reviews, kitchen verification, QR pickup, delivery, subscription sales, transfers, orders, charges and refunds are fictional. No bank details, real addresses or OTPs required. |
+| Live Swiggy platform operations | NOT APPLICABLE | No live MCP client, authorized session, live results, Swiggy orders or payments. No scraping, invented tools, ranking changes or platform traffic. |
+| Future MCP discovery | NEEDS REVIEW | [Adapter](src/integrations/discovery.ts) limits future discovery to `search_restaurants`, `search_menu` and `get_restaurant_menu` listed in the [Food reference](https://mcp.swiggy.com/builders/docs/reference/food/). Local listings use `source: simulation`. Authorized results would be separated and must receive schema validation before any UI connection. Confirm authorization, use case, scope and competition expectations before further integration. |
+| Branding and data handling for real results | NEEDS REVIEW | Recheck the [brand guidelines](https://mcp.swiggy.com/builders/docs/operate/brand-guidelines/) and [data guidance](https://mcp.swiggy.com/builders/docs/operate/data-and-compliance/). Review attribution, consent, location scope, retention and approved processing before using live responses. Never reprice or combine live platform results with simulated offers. |
+| Fixture provenance and privacy | PASS | The [seed](src/db/seed.ts) reuses the original [fictional dataset](../frontend/src/services/mock/seed.ts) and [asset inventory](../frontend/ASSETS.md). Only use invented information in local search, notes and reviews. Local role sessions, scoped reads, restricted reset and sanitized request logging are exercised in the API tests. |
+| Infrastructure verification | NEEDS REVIEW | The embedded PostgreSQL implementation passed local integration tests. Docker/Prisma and Socket.IO network tests still need an environment with these dependencies and loopback access. The demo allows deliberate role changes by anyone using the local machine. |
+| Analytics transparency | PASS | Operations labels **Illustrative projections based on demo assumptions.** Activity comes from fictional historical orders and simulated checkouts. No real Swiggy business, customer or research data are included. |
+| Financial assumptions | NEEDS REVIEW | [Configuration](src/domain/assumptions.ts) assumes a ₹90 shared trip, ₹30 solo trip and 18% meal commission. Group price bands, portion costs, subscription prices, eligibility and trip economics need pilot evidence. Contribution excludes overhead and subscription subsidies. |
+| Eligibility, team registration, deadlines and required deliverables | PENDING TEAM ACTION | Check the current [competition brief](https://www.foodforthoughtchallenge.in/), team eligibility, student registration, organizer communications, case presentation, prototype video, submission access and deadlines. No entry has been submitted. |
+| Primary campus evidence | PENDING TEAM ACTION | Supply the actual campus, dates, method, participant count, consent process, observations, design decision and limitations. Keep identifiable records separate. No research results inferred from demo activity. |
+| Pilot and publication approvals | PENDING TEAM ACTION | Review asset rights, kitchen safety, allergens, campus access, privacy, accessibility, financial processes and handoff with the appropriate parties. Obtain any required Swiggy approval before public sharing. |
+
+[Builders Club](https://mcp.swiggy.com/builders/) is the starting point for any future authorized work. The current demonstration works with zero external service credentials.
