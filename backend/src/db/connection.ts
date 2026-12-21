@@ -1,6 +1,7 @@
 import { models, ormValues, type Delegate } from './models'
 import { PGlite } from '@electric-sql/pglite'
-import { mkdir, readFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { cp, mkdir, mkdtemp, readFile, rename } from 'node:fs/promises'
 import type { Table } from './tables'
 import { requireThat, production } from '../domain/shared'
 type Query = (sql: string, values: unknown[], returnRows: boolean) => Promise<unknown[]>
@@ -90,6 +91,12 @@ export async function connect(mode: 'memory' | 'embedded' | 'postgres' | 'server
     memory: 'memory://',
     embedded: '.data/campus-demo-v1',
     server: '.data/campus-v1',
+  }
+  if (mode === 'server' && !existsSync(locations.server) && existsSync('dist/empty-db/PG_VERSION')) {
+    // Publish the copy only after it is complete. Never replace an existing database.
+    const staging = await mkdtemp('.data/bootstrap-')
+    await cp('dist/empty-db', staging, { recursive: true })
+    await rename(staging, locations.server)
   }
   const pg = new PGlite(locations[mode])
   await pg.waitReady

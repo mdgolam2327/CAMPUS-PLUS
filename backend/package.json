@@ -4,10 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": "24.x"
   },
   "scripts": {
-    "start": "node --import tsx src/server.ts",
+    "start": "node --no-wasm-dynamic-tiering --no-wasm-tier-up --import tsx src/server.ts",
     "dev": "npm start",
     "db:migrate": "node --import tsx src/db/cli.ts migrate",
     "db:seed": "node --import tsx src/db/cli.ts seed --demo",
@@ -19,7 +19,7 @@
     "test": "node --import tsx --test --test-concurrency=1 tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",
-    "build": "npm run typecheck && node scripts/build.mjs",
+    "build": "npm run typecheck && node --no-wasm-dynamic-tiering --no-wasm-tier-up scripts/build.mjs",
     "openapi": "node --import tsx src/openapi.ts",
     "test:postgres": "node --import tsx scripts/postgres-check.mjs"
   },
