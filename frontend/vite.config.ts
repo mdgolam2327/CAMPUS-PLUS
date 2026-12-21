@@ -13,15 +13,15 @@ export default defineConfig({
       name: 'local-typography',
       transform(code, id) {
         if (id.endsWith('/src/main.tsx') && installed('@fontsource-variable/plus-jakarta-sans'))
-          return "import '@fontsource-variable/plus-jakarta-sans/latin.css';\n" + code
+          return "import '@fontsource-variable/plus-jakarta-sans';\n" + code
       },
     },
   ],
   resolve: {
     alias: installed('react-hook-form')
       ? {
-          '../services/form': fileURLToPath(new URL('./src/services/form.rhf.js', import.meta.url)),
-        }
+        '../services/form': fileURLToPath(new URL('./src/services/form.rhf.js', import.meta.url)),
+      }
       : {},
   },
   envDir: false,

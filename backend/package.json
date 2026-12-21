@@ -7,7 +7,7 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "start": "node --import tsx src/server.ts --demo",
+    "start": "node --import tsx src/server.ts",
     "dev": "npm start",
     "db:migrate": "node --import tsx src/db/cli.ts migrate",
     "db:seed": "node --import tsx src/db/cli.ts seed --demo",
