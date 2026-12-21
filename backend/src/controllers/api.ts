@@ -14,6 +14,7 @@ import type { Channel } from '../integrations/realtime'
 import type { OriginPolicy } from '../config'
 import { DiscoveryAdapter } from '../integrations/discovery'
 import { spec } from '../spec'
+import { registerSwiggy } from './swiggy'
 const emptyBody = z.strictObject({})
 
 export function register(
@@ -72,6 +73,7 @@ export function register(
     res.header('Access-Control-Allow-Headers', 'Content-Type, X-Campus-Client, Idempotency-Key')
     return res.code(204).send()
   })
+  const swiggy = registerSwiggy(app, auth, demo)
   app.get('/', async () => ({ ok: true, ready: db.ready !== false }))
   app.get('/health', async (_req, res) => {
     if (db.ready === false) return res.code(503).send({ ok: false, status: 'starting' })
@@ -80,6 +82,7 @@ export function register(
   app.get('/openapi.json', async () => spec)
   const login = (fixture: boolean) => async (req: FastifyRequest, res: FastifyReply) => {
     const next = await auth.login(req.body, fixture, req.ip)
+    await swiggy.release(req)
     await auth.revoke(req.headers.cookie)
     res.header('Set-Cookie', next.cookie)
     return next.actor
@@ -88,6 +91,7 @@ export function register(
   app.post('/v1/auth/login', login(false))
   app.post('/v1/auth/logout', async (req, res) => {
     emptyBody.parse(req.body)
+    await swiggy.release(req)
     await auth.revoke(req.headers.cookie)
     res.header('Set-Cookie', cookieName + '=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0')
     return { ok: true }
@@ -99,6 +103,7 @@ export function register(
       allowed(actor.demo && actor.role === 'ADMIN')
       emptyBody.parse(req.body)
       await db.transaction((tx) => fixtures(tx, true, demo))
+      swiggy.clear()
       channel.clear()
       auth.clear()
       return { ok: true }

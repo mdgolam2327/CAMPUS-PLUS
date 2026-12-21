@@ -4,6 +4,8 @@ An independent student concept for Swiggy Food for Thought 2.0.
 
 This private local prototype connects budget discovery, home kitchens, collective demand, shared delivery and meal credits. Use fictional details throughout. No order, charge, OTP, delivery or Swiggy request leaves this demo.
 
+Reverse also offers [optional Swiggy Food discovery](SWIGGY_DISCOVERY.md) for local development. It is off by default. Only the separate, authorized discovery view sends searches and approved coordinates to Swiggy.
+
 ## Run on a Mac
 
 1. Install Node.js 24 LTS with npm. Open Terminal. Run `node -v` and `npm -v` to confirm installation.

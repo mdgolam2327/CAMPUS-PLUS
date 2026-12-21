@@ -119,8 +119,8 @@ export function Layout({ children }: { children: ReactNode }) {
           <b>Campus+ · Your Campus. Your Food. Your Budget.</b>
           <p>An independent student concept for Swiggy Food for Thought 2.0.</p>
           <small>
-            Local demo · Fictional kitchens, prices, reviews, availability and transactions. No live
-            Swiggy MCP connection.
+            Local demo · Fictional kitchens, prices, reviews, availability and transactions.
+            {loc.pathname === '/reverse' && ' Only results marked Powered by Swiggy use live data.'}
           </small>
         </div>
         <div className="row wrap">
