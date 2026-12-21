@@ -37,6 +37,7 @@ export class Tx {
 }
 export interface Database {
   adapter: 'pglite' | 'prisma'
+  readonly ready?: boolean
   transaction<T>(work: (tx: Tx) => Promise<T>): Promise<T>
   close(): Promise<void>
 }

@@ -1,22 +1,33 @@
-# Campus+ local API
+# Campus+ API
 
 An independent student concept for Swiggy Food for Thought 2.0.
 
 Start with the [Mac setup and full demonstration](../README.md). The project uses Node.js, strict TypeScript, Fastify, Zod, PostgreSQL, Prisma, Socket.IO, JOSE, bcryptjs, Pino through Fastify and Node's test runner. [package.json](package.json) lists exact core versions and optional packages. Builds use esbuild and runtime development uses tsx. No secrets are needed. The supplied example configuration contains placeholders only. The application selects a private profile through CLI flags and does not load dotenv files.
+
+## Render web service
+
+Use `backend` as the root directory and Node 24.x. Build with `npm ci --include=dev && npm run build` and start with `npm start`. The repository tracks an npm lockfile. Keep the adjacent frontend sources available when building. The bundle and empty PGlite template are generated under `dist`.
+
+Set `NODE_ENV=production` and `FRONTEND_URL` to the exact HTTPS origin of the frontend. Prefer the stable Vercel production domain when available. Use `CORS_ORIGIN` only for additional comma-separated origins. Wildcards are ignored. Render provides `PORT` and `RENDER_EXTERNAL_HOSTNAME`. No Supabase variables are used.
+
+The HTTP listener opens on `0.0.0.0` before database setup. `GET /` reports liveness and a readiness flag. Set the Render health check path to `/health`. It returns 503 during initialization and 200 when ready. Startup logs identify the listener, database migration and readiness. Check the last reported stage if startup fails.
+
+The hosted API uses a separate embedded database in `.data/campus-v1`. It does not provision accounts or enable local demo sign-in. Keep the frontend in its default offline mode for the fictional role demo. The Vercel rewrites forward relative API requests to the Render service without changing cookie settings.
 
 ## Commands from this directory
 
 | Command | Effect |
 |---|---|
 | `npm install` | Install dependencies from npm |
-| `npm start` or `npm run dev` | Explicit local demo, automatic migrate and seed if empty, embedded database on disk |
+| `npm start` | Start the API without demo fixtures. Production uses the compiled server |
+| `npm run dev` | Explicit local demo, automatic migrate and seed if empty, embedded database on disk |
 | `npm run setup:postgres` | Install Prisma 6.19 and Socket.IO packages and generate the client on a connected machine |
 | `npm run db:up` | Start local PostgreSQL 17 with Compose and wait for readiness |
 | `npm run db:generate` | Regenerate Prisma Client from the local schema |
 | `npm run db:migrate` | Apply the initial migration in one transaction if needed |
 | `npm run db:seed` | Seed only an empty, initialized schema. Preserve existing fixtures |
 | `npm run db:reset` | Replace demo rows after verifying the fixture marker and absence of ordinary accounts |
-| `npm start -- --postgres` | Use the fixed Docker database through Prisma and require Socket.IO |
+| `npm run dev -- --postgres` | Use the fixed Docker demo database through Prisma and require Socket.IO |
 | `npm test` | Run isolated API, database and frontend service tests |
 | `npm run test:postgres` | Exercise the seeded Docker database and roll back a test insert |
 | `npm run test:socket` | Start an ephemeral HTTP listener against disposable in-memory fixtures and test a real WebSocket |
@@ -43,6 +54,6 @@ The two database profiles share SQL and transactional services. Prisma uses gene
 
 Each transaction locks the single demo runtime row, serializing writes across accounts. Financial updates, ledger deltas, receipts and order status changes commit together. This favors predictable correctness for a small pilot. A larger deployment would require finer locking, durable sessions, a shared clock and event delivery, stronger isolation of operational data, non-demo identity provisioning, rate limits, TLS, monitoring and a production migration process.
 
-The local entry point requires `--demo` and refuses production. The database target is fixed to `campus_demo_v1` in the local fixture database. Application commands never read a connection string from the shell. Demo sign-in allows anyone on this local machine to select a fictional role, including operations. Keep the demo on a trusted machine. The server is deliberately unsuitable for public deployment.
+The local demo requires `--demo` and is disabled in production. The database target is fixed to `campus_demo_v1` in the local fixture database. Application commands never read a connection string from the shell. Demo sign-in allows anyone on this local machine to select a fictional role, including operations. Keep the demo on a trusted machine.
 
 See [API details](API.md) and [verification](TEST_RESULTS.md).

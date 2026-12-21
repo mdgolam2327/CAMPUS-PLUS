@@ -1,6 +1,7 @@
 import type { Server } from 'node:http'
 import type { Sessions } from '../auth/sessions'
 import type { Principal } from '../domain/shared'
+import type { OriginPolicy } from '../config'
 export interface Change {
   kind: string
   actor: number
@@ -45,11 +46,9 @@ interface SocketServer {
   sockets: { sockets: Map<string, Peer> }
   close(cb: () => void): void
 }
-export const localOrigin = (origin?: string) =>
-  !origin || /^http:\/\/(localhost|127\.0\.0\.1):(?:5173|4174|4173)$/.test(origin)
 export class Channel {
   io?: SocketServer
-  constructor(private auth: Sessions) {}
+  constructor(private auth: Sessions, private policy: OriginPolicy) {}
   async attach(server: Server) {
     const pkg = 'socket.io'
     const { Server: IO } = (await import(pkg)) as {
@@ -57,10 +56,11 @@ export class Channel {
     }
     const io = new IO(server, {
       serveClient: true,
+      cors: { origin: this.policy.origins, credentials: true },
       allowRequest: (
         req: { headers: { origin?: string } },
         done: (err: null, ok: boolean) => void,
-      ) => done(null, localOrigin(req.headers.origin)),
+      ) => done(null, this.policy.acceptsOrigin(req.headers.origin)),
       maxHttpBufferSize: 65536,
     })
     this.io = io

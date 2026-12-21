@@ -10,7 +10,8 @@ import { identifier, filters } from '../domain/validate'
 import { execute } from '../services/commands'
 import { analytics } from '../services/analytics'
 import { discover } from '../services/reverse'
-import { localOrigin, type Channel } from '../integrations/realtime'
+import type { Channel } from '../integrations/realtime'
+import type { OriginPolicy } from '../config'
 import { DiscoveryAdapter } from '../integrations/discovery'
 import { spec } from '../spec'
 const emptyBody = z.strictObject({})
@@ -21,6 +22,7 @@ export function register(
   auth: Sessions,
   channel: Channel,
   demo: boolean,
+  policy: OriginPolicy,
 ) {
   const adapter = new DiscoveryAdapter()
   app.setErrorHandler((err, req, res) => {
@@ -47,23 +49,34 @@ export function register(
   })
   app.addHook('onRequest', async (req, res) => {
     res.header('Cache-Control', 'no-store')
-    if (!demo && req.routeOptions.url === '/health') return
-    allowed(
-      localOrigin(req.headers.origin) &&
-        /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host ?? ''),
-    )
-    if (req.method !== 'GET')
+    const origin = req.headers.origin
+    const probe = req.routeOptions.url === '/health' || req.routeOptions.url === '/'
+    allowed((!demo && probe) || policy.acceptsHost(req.headers.host))
+    allowed(policy.acceptsOrigin(origin))
+    res.header('Vary', 'Origin')
+    if (origin) {
+      res.header('Access-Control-Allow-Origin', origin)
+      res.header('Access-Control-Allow-Credentials', 'true')
+    }
+    if (req.method === 'OPTIONS') return
+    if (!probe)
+      requireThat(db.ready !== false, 'API is starting. Retry shortly.', 503, 'STARTING')
+    if (req.method !== 'GET' && req.method !== 'HEAD')
       allowed(
         req.headers['x-campus-client'] === 'campus-plus' &&
           req.headers['content-type']?.startsWith('application/json'),
       )
   })
-  app.get('/health', async () => ({
-    ok: true,
-    demo,
-    database: db.adapter,
-    realtime: channel.io ? 'socket.io' : 'poll',
-  }))
+  app.options('/*', async (_req, res) => {
+    res.header('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS')
+    res.header('Access-Control-Allow-Headers', 'Content-Type, X-Campus-Client, Idempotency-Key')
+    return res.code(204).send()
+  })
+  app.get('/', async () => ({ ok: true, ready: db.ready !== false }))
+  app.get('/health', async (_req, res) => {
+    if (db.ready === false) return res.code(503).send({ ok: false, status: 'starting' })
+    return { ok: true, demo, database: db.adapter, realtime: channel.io ? 'socket.io' : 'poll' }
+  })
   app.get('/openapi.json', async () => spec)
   const login = (fixture: boolean) => async (req: FastifyRequest, res: FastifyReply) => {
     const next = await auth.login(req.body, fixture, req.ip)

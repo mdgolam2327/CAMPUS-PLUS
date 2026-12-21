@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/health", "destination": "https://campus-plus-sbez.onrender.com/health" },
+    { "source": "/v1/:path*", "destination": "https://campus-plus-sbez.onrender.com/v1/:path*" },
+    { "source": "/socket.io/:path*", "destination": "https://campus-plus-sbez.onrender.com/socket.io/:path*" }
+  ]
+}

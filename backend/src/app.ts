@@ -5,6 +5,7 @@ import { demoAllowed } from './domain/shared'
 import { clock, type Database } from './db/connection'
 import { Channel } from './integrations/realtime'
 import { advanceTime } from './services/time'
+import { originPolicy } from './config'
 export async function createApp(
   db: Database,
   options: { demo?: boolean; logging?: boolean; sockets?: boolean; timer?: boolean } = {},
@@ -25,10 +26,13 @@ export async function createApp(
     bodyLimit: 16384,
     requestTimeout: 15000,
   })
+  const policy = originPolicy(demo)
+  for (const key of policy.invalid)
+    app.log.warn({ key }, 'Ignoring invalid origin. Use a full HTTPS origin without a path.')
   const auth = new Sessions(db, demo),
-    events = new Channel(auth)
+    events = new Channel(auth, policy)
   if (options.sockets) await events.attach(app.server)
-  register(app, db, auth, events, demo)
+  register(app, db, auth, events, demo, policy)
   app.addHook('onResponse', async (req, res) => {
     req.log.info(
       {
@@ -43,7 +47,7 @@ export async function createApp(
   let busy = false
   const timer = options.timer
     ? setInterval(async () => {
-        if (busy) return
+        if (busy || db.ready === false) return
         busy = true
         try {
           const rev = await db.transaction(async (tx) => {
