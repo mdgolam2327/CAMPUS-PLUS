@@ -28,6 +28,8 @@ export default defineConfig({
   server: {
     host: 'localhost',
     proxy: {
+      // The OAuth routes verify the exact localhost origin, including the browser's port.
+      '/v1/swiggy': { target: 'http://127.0.0.1:4174', changeOrigin: false },
       '/v1': 'http://127.0.0.1:4174',
       '/health': 'http://127.0.0.1:4174',
       '/socket.io': { target: 'http://127.0.0.1:4174', ws: true },

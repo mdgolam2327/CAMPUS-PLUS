@@ -10,6 +10,7 @@ import { eligible, money, quote, time } from '../utils/commerce'
 import { Page, Field, Empty, Photo, Rating, Section, Timer, useCart } from '../components/ui'
 import { SearchBar } from '../components/Search'
 import { DemandCard } from './Bids'
+import SwiggyDiscovery from './SwiggyDiscovery'
 function Sequence() {
   const [step, set] = useState(0)
   useEffect(() => {
@@ -34,6 +35,7 @@ function Sequence() {
   )
 }
 export default function Reverse() {
+  const [live, setLive] = useState(false)
   const s = useDemo(),
     [params] = useSearchParams(),
     q = params.get('q')
@@ -63,11 +65,29 @@ export default function Reverse() {
     set({ ...r!, ...v })
     start(0)
   }
+  const modes = (
+    <div className="chips" role="group" aria-label="Discovery mode">
+      <button className={live ? '' : 'selected'} aria-pressed={!live} onClick={() => setLive(false)}>
+        Campus+ Demo
+      </button>
+      <button className={live ? 'selected' : ''} aria-pressed={live} onClick={() => setLive(true)}>
+        Swiggy Discovery
+      </button>
+    </div>
+  )
+  if (live)
+    return (
+      <Page title="Reverse" sub="Browse nearby restaurants and menus. Discovery only.">
+        {modes}
+        <SwiggyDiscovery />
+      </Page>
+    )
   return (
     <Page
       title="Reverse"
       sub="Describe your meal and set a total budget. Matching is simulated locally."
     >
+      {modes}
       <div className="conversation stack">
         <div className="bubble row">
           <Sparkles size={21} />
