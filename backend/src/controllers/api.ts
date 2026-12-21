@@ -47,6 +47,7 @@ export function register(
   })
   app.addHook('onRequest', async (req, res) => {
     res.header('Cache-Control', 'no-store')
+    if (!demo && req.routeOptions.url === '/health') return
     allowed(
       localOrigin(req.headers.origin) &&
         /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host ?? ''),

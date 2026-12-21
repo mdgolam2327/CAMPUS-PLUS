@@ -94,6 +94,11 @@ test('authentication, request validation, isolation and admin authorization', as
     403,
   )
   const disabled = (await createApp(db)).app
+  const probe = { url: '/health', headers: { host: 'campus-test.onrender.com' } }
+  const health = await disabled.inject(probe)
+  assert.equal(health.statusCode, 200)
+  assert.equal(health.json().demo, false)
+  assert.equal((await app.inject(probe)).statusCode, 403)
   assert.equal(
     (
       await disabled.inject({

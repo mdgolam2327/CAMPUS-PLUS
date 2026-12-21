@@ -51,8 +51,11 @@ interface Prisma extends PrismaTx {
   $disconnect(): Promise<void>
 }
 const path = 'SET LOCAL search_path TO campus_demo_v1'
-export async function connect(mode: 'memory' | 'embedded' | 'postgres'): Promise<Database> {
-  requireThat(!production(), 'The local demonstration database is disabled in production.')
+export async function connect(mode: 'memory' | 'embedded' | 'postgres' | 'server'): Promise<Database> {
+  requireThat(
+    mode === 'server' || !production(),
+    'The local demonstration database is disabled in production.',
+  )
   if (mode === 'postgres') {
     const moduleName = '@prisma/client'
     const { PrismaClient } = (await import(moduleName)) as {
@@ -82,8 +85,13 @@ export async function connect(mode: 'memory' | 'embedded' | 'postgres'): Promise
         ),
     }
   }
-  if (mode === 'embedded') await mkdir('.data', { recursive: true })
-  const pg = new PGlite(mode === 'memory' ? 'memory://' : '.data/campus-demo-v1')
+  if (mode !== 'memory') await mkdir('.data', { recursive: true })
+  const locations = {
+    memory: 'memory://',
+    embedded: '.data/campus-demo-v1',
+    server: '.data/campus-v1',
+  }
+  const pg = new PGlite(locations[mode])
   await pg.waitReady
   return {
     adapter: 'pglite',
