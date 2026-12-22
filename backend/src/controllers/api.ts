@@ -52,7 +52,8 @@ export function register(
     res.header('Cache-Control', 'no-store')
     const origin = req.headers.origin
     const probe = req.routeOptions.url === '/health' || req.routeOptions.url === '/'
-    allowed((!demo && probe) || policy.acceptsHost(req.headers.host))
+    allowed((!demo && probe) || policy.acceptsHost(req.headers.host) ||
+      (!!req.routeOptions.url?.startsWith('/v1/swiggy/') && swiggy.acceptsProxyHost(req.headers.host)))
     allowed(policy.acceptsOrigin(origin))
     res.header('Vary', 'Origin')
     if (origin) {

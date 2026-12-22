@@ -11,7 +11,8 @@ import { Page, Field, Empty, Photo, Rating, Section, Timer, useCart } from '../c
 import { SearchBar } from '../components/Search'
 import { DemandCard } from './Bids'
 import SwiggyDiscovery from './SwiggyDiscovery'
-import { swiggyDev } from '../services/swiggy'
+import { hosted, swiggyDev } from '../services/swiggy'
+import StudentAccess from './StudentAccess'
 import { apiMode } from '../services/backend'
 function Sequence() {
   const [step, set] = useState(0)
@@ -43,21 +44,23 @@ export default function Reverse() {
   const returned = params.get('swiggy')
   const [live, setLive] = useState(() => {
     // A budget prompt from Home always belongs to the existing Campus+ matching flow.
-    if (!apiMode || q) return false
-    if (returned) return true
+    if (returned && (hosted || apiMode)) return true
+    if ((!apiMode && !hosted) || q) return false
+    if (hosted && params.get('mode') === 'api') return true
     try {
-      return !!swiggyDev && sessionStorage.getItem('campus.reverse.discovery') === 'swiggy'
+      return (swiggyDev || hosted) && sessionStorage.getItem('campus.reverse.discovery') === 'swiggy'
     } catch { return false }
   })
   function selectDiscovery(next: boolean) {
-    if (swiggyDev && apiMode) {
+    if ((swiggyDev && apiMode) || hosted) {
       try {
         sessionStorage.setItem('campus.reverse.discovery', next ? 'swiggy' : 'demo')
       } catch { /* The view still works without browser storage. */ }
     }
-    if (!next && returned) {
+    if (!next && (returned || (hosted && params.get('mode') === 'api'))) {
       const clean = new URLSearchParams(params)
       clean.delete('swiggy')
+      if (hosted) clean.delete('mode')
       setParams(clean, { replace: true })
     }
     setLive(next)
@@ -102,7 +105,9 @@ export default function Reverse() {
     return (
       <Page title="Reverse" sub="Browse nearby restaurants and menus. Discovery only.">
         {modes}
-        <SwiggyDiscovery returned={returned} />
+        {hosted ? (
+          <StudentAccess><SwiggyDiscovery returned={returned} /></StudentAccess>
+        ) : <SwiggyDiscovery returned={returned} />}
       </Page>
     )
   return (

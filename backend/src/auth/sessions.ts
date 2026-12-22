@@ -22,7 +22,7 @@ export class Sessions {
     private db: Database,
     private demo: boolean,
   ) {}
-  async login(body: unknown, isDemo: boolean, remote: string) {
+  async login(body: unknown, isDemo: boolean, remote: string, studentOnly = false) {
     if (isDemo)
       allowed(
         this.demo && !production() && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(remote),
@@ -52,6 +52,7 @@ export class Sessions {
     )
       throw invalid()
     const { id, role, kitchen, demo } = record
+    if (studentOnly && (role !== 'STUDENT' || demo)) throw invalid()
     const actor = { id, role, kitchen, demo },
       sid = randomUUID()
     const token = await new SignJWT({})

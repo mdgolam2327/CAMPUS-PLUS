@@ -1,7 +1,10 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     { "source": "/health", "destination": "https://campus-plus-sbez.onrender.com/health" },
     { "source": "/v1/:path*", "destination": "https://campus-plus-sbez.onrender.com/v1/:path*" },
-    { "source": "/socket.io/:path*", "destination": "https://campus-plus-sbez.onrender.com/socket.io/:path*" }
+    { "source": "/socket.io/:path*", "destination": "https://campus-plus-sbez.onrender.com/socket.io/:path*" },
+    { "source": "/:path(health|v1(?:/.*)?|socket\\.io(?:/.*)?)/", "destination": "https://campus-plus-sbez.onrender.com/:path/" },
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
