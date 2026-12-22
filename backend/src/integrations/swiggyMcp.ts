@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { z } from 'zod'
 import type { AuthorizedTools, DiscoveryTool } from './discovery'
+import { Fault } from '../domain/shared'
 
 const host = 'https://mcp.swiggy.com'
 const food = host + '/food'
@@ -25,8 +26,26 @@ async function oauth(path: '/auth/register' | '/auth/token', body: object) {
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(body),
   })
-  if (!response.ok) throw Error('Swiggy authorization unavailable')
+  if (!response.ok) {
+    const info = await response.json().catch(() => null)
+    throw authorizationFailure(info?.error, info?.error_description ?? info?.message)
+  }
   return response.json() as Promise<unknown>
+}
+
+// Only return known categories to Campus+. Do not echo upstream messages, codes or URLs.
+export function authorizationFailure(error: unknown, description?: unknown) {
+  const code = typeof error === 'string' ? error : ''
+  const details = typeof description === 'string' ? description : ''
+  if (/redirect.*(?:mismatch|invalid)|invalid_redirect_uri/.test(code))
+    return new Fault(403, 'SWIGGY_CALLBACK', 'Swiggy rejected the callback address.')
+  if (/allowlist|whitelist|approval required|not approved|not registered for/i.test(code + ' ' + details))
+    return new Fault(403, 'SWIGGY_APPROVAL', 'Swiggy developer access is required.')
+  if (code === 'invalid_grant')
+    return new Fault(401, 'SWIGGY_EXPIRED', 'Swiggy authorization expired.')
+  if (['access_denied', 'unauthorized_client', 'invalid_client'].includes(code))
+    return new Fault(403, 'SWIGGY_REJECTED', 'Swiggy authorization was rejected.')
+  return new Fault(503, 'SWIGGY_UNAVAILABLE', 'Swiggy authorization is unavailable.')
 }
 
 // Public native client. Swiggy documents JSON bodies for both exchange and refresh.
@@ -127,11 +146,13 @@ export class SwiggyFood implements AuthorizedTools {
         for (const tool of page.tools) names.add(tool.name)
         cursor = page.nextCursor
       } while (cursor && !permitted.every((name) => names.has(name)))
-      if (!permitted.every((name) => names.has(name))) throw Error('Discovery tools unavailable')
+      if (!permitted.every((name) => names.has(name)))
+        throw new Fault(403, 'SWIGGY_TOOLS', 'Required Swiggy Food tools are unavailable.')
       session.ready = true
       return session
-    } catch {
+    } catch (error) {
       await session.close()
+      if (error instanceof Fault) throw error
       throw Error('Swiggy discovery unavailable')
     }
   }

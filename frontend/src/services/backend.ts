@@ -3,6 +3,7 @@ import type { Demo, Quote, ReverseRequest } from '../types'
 import type { Matches } from './mock/search'
 import { tiers } from '../utils/commerce'
 import { itemById } from '../data/catalog'
+import { swiggyDev } from './swiggy'
 
 type State = Demo & { revision: number; rules: number[][]; serverQuote?: Quote }
 type Socket = {
@@ -19,9 +20,11 @@ class HttpError extends Error {
     super(message)
   }
 }
-export function chooseMode() {
+export function chooseMode(configured = swiggyDev) {
   if (typeof window === 'undefined' || ('campusArt' in window && window.campusArt)) return false
   const mode = new URLSearchParams(window.location.search).get('mode')
+  // This launcher has its own default. Never inherit an earlier offline tab's preference.
+  if (configured) return mode !== 'mock'
   try {
     if (mode === 'api' || mode === 'mock') sessionStorage.setItem('campus.transport', mode)
     return sessionStorage.getItem('campus.transport') === 'api'
@@ -92,10 +95,11 @@ export function createBackend(
     socket?.disconnect()
     socket = undefined
     latest = undefined
-    await request('/v1/demo/login', { account: name })
+    const actor = await request<{ id: number }>('/v1/demo/login', { account: name })
     account = name
     try {
       sessionStorage.setItem('campus.demo.account', name)
+      sessionStorage.setItem('campus.demo.actor', String(actor.id))
     } catch {
       /* Session-only use. */
     }
@@ -171,18 +175,37 @@ export function createBackend(
   }
   let hasSockets = false
   async function boot() {
-    const health = await request<{ demo: boolean; realtime: string }>('/health')
+    const health = await request<{ demo: boolean; realtime: string }>('/health').catch((error) => {
+      if (!swiggyDev) throw error
+      if (error instanceof HttpError && error.status === 503)
+        throw Error('The Campus+ backend is starting. Wait for Campus+ ready, then retry.')
+      throw Error('The Campus+ backend is offline or unreachable on port 4174. Restart npm run dev:swiggy and retry.')
+    })
     if (!health.demo) throw Error('Local demo login is disabled on this API.')
     hasSockets = health.realtime === 'socket.io'
+    let previous: string | null = null
     try {
       account = sessionStorage.getItem('campus.demo.account') ?? account
+      previous = sessionStorage.getItem('campus.demo.actor')
       returnPath = sessionStorage.getItem('campus.return') ?? '/'
       kitchen = Number(sessionStorage.getItem('campus.partner') ?? 12)
       campus = Number(sessionStorage.getItem('campus.campus') ?? 0)
     } catch {
       /* No browser storage. */
     }
-    await login(account)
+    // A new demo login revokes the previous Campus+ session and its pending or active OAuth grant.
+    // Only resume a server-verified demo student from this tab. Role changes still go through login.
+    let resume = false
+    if (previous && account === 'aarav' &&
+        (swiggyDev || new URLSearchParams(window.location.search).has('swiggy'))) {
+      const actor = await request<{ id: number; demo: boolean; role: string }>('/v1/session')
+        .catch((error) => {
+          if (error instanceof HttpError && error.status === 401) return undefined
+          throw error
+        })
+      resume = !!actor?.demo && actor.role === 'STUDENT' && String(actor.id) === previous
+    }
+    if (!resume) await login(account)
     const s = await read()
     if (typeof window !== 'undefined') {
       if (hasSockets) listen()

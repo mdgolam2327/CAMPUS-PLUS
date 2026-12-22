@@ -4,7 +4,15 @@ import { createHash, randomUUID } from 'node:crypto'
 import { createApp } from '../src/app'
 import { connect, migrate } from '../src/db/connection'
 import { initialize } from '../src/db/seed'
-import { origin, callback } from '../src/integrations/swiggyMcp'
+import { origin, callback, authorizationFailure } from '../src/integrations/swiggyMcp'
+
+test('authorization errors distinguish approval, refusal, callback, expiry and service failures', () => {
+  assert.equal(authorizationFailure('access_denied').code, 'SWIGGY_REJECTED')
+  assert.equal(authorizationFailure('access_denied', 'Client not allowlisted').code, 'SWIGGY_APPROVAL')
+  assert.equal(authorizationFailure('invalid_redirect_uri').code, 'SWIGGY_CALLBACK')
+  assert.equal(authorizationFailure('invalid_grant').code, 'SWIGGY_EXPIRED')
+  assert.equal(authorizationFailure('server_error').code, 'SWIGGY_UNAVAILABLE')
+})
 
 // No external traffic. Exercise the real MCP SDK with a deterministic HTTP peer.
 test('Reverse uses a session-bound, read-only Swiggy connection (simulated HTTP server)', async (t) => {
@@ -104,6 +112,10 @@ test('Reverse uses a session-bound, read-only Swiggy connection (simulated HTTP 
     return String(response.headers['set-cookie']).split(';')[0]
   }
   const student = await login('aarav'), other = await login('aarav')
+  const mismatch = await app.inject({
+    url: '/v1/swiggy/status', headers: { host: '127.0.0.1:4174', cookie: student },
+  })
+  assert.equal(mismatch.json().status, 'mismatch')
   const search = { action: 'restaurants', query: 'dosa', location, approved: true }
   const discover = (body: object) => post('swiggy/discover', student, body)
   const status = async () => (await app.inject({
@@ -126,7 +138,7 @@ test('Reverse uses a session-bound, read-only Swiggy connection (simulated HTTP 
   assert.equal((await post('swiggy/connect', await login('operations'))).statusCode, 403)
   assert.equal((await discover(search)).statusCode, 401)
   const denied = await begin()
-  await denied(true, true)
+  assert.equal((await denied(true, true)).headers.location, '/reverse?swiggy=SWIGGY_REJECTED')
   assert.equal(await status(), 'disconnected')
   missingTool = true
   await (await begin())()
@@ -135,7 +147,7 @@ test('Reverse uses a session-bound, read-only Swiggy connection (simulated HTTP 
   const complete = await begin()
   await complete(false)
   assert.equal(await status(), 'pending')
-  await complete()
+  assert.equal((await complete()).headers.location, '/reverse?swiggy=return')
   assert.equal(await status(), 'ready')
   assert.ok(methods.includes('initialize') && methods.includes('tools/list'))
   assert.ok((await complete()).headers.location?.endsWith('/finished'))
