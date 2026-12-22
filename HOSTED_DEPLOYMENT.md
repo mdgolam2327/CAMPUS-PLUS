@@ -52,20 +52,11 @@ A normal account session lasts up to two hours. Sessions use Secure, HttpOnly, S
 
 ## Vercel
 
-Use root directory `frontend`, framework **Vite**, Node 24.x, install `npm ci --include=dev`, build `npm run build`, output `dist`. No application variables, secrets or `VITE_*` values are required. Keep the production alias `campus-plus-azure.vercel.app`. Verify dashboard rules do not override [the project rewrites](https://vercel.com/docs/rewrites). The complete [frontend/vercel.json](frontend/vercel.json) is below.
+Use root directory `frontend`, framework **Vite**, Node 24.x, install `npm ci --include=dev`, build `npm run build`, output `dist`. No application variables, secrets or `VITE_*` values are required. Keep the production alias `campus-plus-azure.vercel.app`. Verify dashboard rules do not override [the project rewrites](https://vercel.com/docs/rewrites).
 
-```json
-{
-  "rewrites": [
-    { "source": "/health", "destination": "https://campus-plus-sbez.onrender.com/health" },
-    { "source": "/v1/:path*", "destination": "https://campus-plus-sbez.onrender.com/v1/:path*" },
-    { "source": "/socket.io/:path*", "destination": "https://campus-plus-sbez.onrender.com/socket.io/:path*" },
-    { "source": "/((?!v1|health|socket\\.io|assets/|images/|.*\\.).*)", "destination": "/index.html" }
-  ]
-}
-```
+Vercel reads [frontend/vercel.json](frontend/vercel.json) from the project root. It serves existing files first. The Render proxies handle the API, OAuth callback and Socket.IO. The extra trailing-slash rule covers paths such as `/socket.io/` that `:path*` can miss. Keep the [SPA fallback](https://vercel.com/docs/frameworks/frontend/vite#using-vite-to-make-spas) last so direct requests reach React Router.
 
-The proxy keeps requests on the frontend origin. The final [SPA rewrite](https://vercel.com/docs/frameworks/frontend/vite) preserves React Router deep links, assets and API paths. No Vite dev server runs on Vercel.
+Check **Settings → Environments → Production → Branch Tracking**. After fetching the remote branch, use `git show origin/main:frontend/vercel.json` (substitute the tracked branch if different) to check that the fallback has been merged. Match the commit SHA to the production deployment serving the alias. A feature branch preview or a rebuild of an older commit will leave production unchanged.
 
 ## Manual release
 
@@ -77,7 +68,8 @@ git add -- README.md SWIGGY_DISCOVERY.md HOSTED_DEPLOYMENT.md backend/README.md 
   backend/src/auth/discoveryInvites.ts backend/src/auth/sessions.ts backend/src/config.ts \
   backend/src/controllers/api.ts backend/src/controllers/swiggy.ts \
   backend/src/integrations/swiggyMcp.ts backend/tests/hosted.test.ts \
-  frontend/vercel.json frontend/src/main.tsx frontend/src/features/Reverse.tsx \
+  frontend/vercel.json frontend/package.json frontend/package-lock.json \
+  frontend/src/main.tsx frontend/src/features/Reverse.tsx \
   frontend/src/features/StudentAccess.tsx frontend/src/features/SwiggyDiscovery.tsx \
   frontend/src/services/backend.ts frontend/src/services/swiggy.ts \
   frontend/src/tests/hosted.rtl.jsx frontend/src/tests/hostedRoutes.test.ts
@@ -94,7 +86,7 @@ git commit -m "Support authenticated hosted Reverse discovery and Vercel deep li
 ### Verify after release
 
 - Check [proxied health](https://campus-plus-azure.vercel.app/health) and Render health for matching JSON. Check `/v1/swiggy/access` from a fresh browser. Expect `signin` with discovery enabled or `disabled` with it off. API responses must never contain SPA HTML.
-- Open and refresh `/`, `/reverse`, `/drops`, `/pass`, `/bids`, `/chefs`, `/profile` and `/orders`. Verify fonts, images and navigation. Check `/?mode=api` and `/reverse?mode=api` with no prior login.
+- Open and refresh `/`, `/reverse`, `/drops`, `/pass`, `/bids`, `/chefs`, `/profile`, `/orders`, `/checkout`, `/explore`, `/bids/new` and a valid drop detail URL. Expect HTTP 200 and the app HTML. Verify that JavaScript, CSS, fonts and images load with their own content types. Check `/?mode=api` and `/reverse?mode=api` with no prior login.
 - Open Reverse from Home. Choose Swiggy Discovery, sign in with authorized student access, reload and return from another view. Confirm **Connect Swiggy** remains available. A separate private window should request its own access. Sign out and verify discovery requires a new sign-in.
 - Reconnect and consent personally only on Swiggy's website. Confirm the browser returns to Reverse. Check denial and location permission handling. With permission, search for an open restaurant, select it, browse its menu and search for a dish. Check official attribution and menu prices. There should be no simulated discounts or transaction controls on official results.
 - For evidence retain only timestamps, outcomes and sanitized method/tool names from the backend. Expect `tools/list` followed by `tools/call` for `search_restaurants`, `get_restaurant_menu` and `search_menu`. A working button or OAuth page alone cannot verify tool execution.
