@@ -4,6 +4,7 @@
   "scripts": {
     "setup": "npm --prefix frontend install && npm --prefix backend install",
     "start": "node start.mjs",
+    "dev:swiggy": "node dev-swiggy.mjs",
     "start:postgres": "node start.mjs --postgres",
     "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
     "test": "npm --prefix backend test && npm --prefix frontend test",

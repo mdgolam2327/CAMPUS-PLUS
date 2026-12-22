@@ -30,9 +30,33 @@ function open() {
 it('keeps Reverse in demo by default and allows returning when live access is disabled', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ status: 'disabled' })))
   open()
-  expect(await screen.findByText(/unavailable in this mode/)).toBeTruthy()
+  expect(await screen.findByText(/disabled on this backend/)).toBeTruthy()
   fireEvent.click(screen.getByText('Campus+ Demo'))
   expect(screen.getByText('Match offers')).toBeTruthy()
+})
+
+it('offers sign-in when discovery is enabled but no authorization exists', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ status: 'disconnected' })))
+  open()
+  expect((await screen.findByRole('button', { name: 'Connect Swiggy' })).disabled).toBe(false)
+  expect(screen.queryByText('Find restaurants')).toBeNull()
+})
+
+it('distinguishes an offline backend from an unsigned-in student and retries status', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(Error())
+    .mockResolvedValueOnce(Response.json({ status: 'disconnected' })))
+  open()
+  expect((await screen.findByRole('alert')).textContent).toContain('offline or unreachable')
+  expect(screen.queryByText('Connect Swiggy')).toBeNull()
+  fireEvent.click(screen.getByText('Retry connection'))
+  expect(await screen.findByText('Connect Swiggy')).toBeTruthy()
+})
+
+it('shows a callback configuration error on the wrong host', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ status: 'mismatch' })))
+  open()
+  expect(await screen.findByText(/Callback address mismatch/)).toBeTruthy()
+  expect(screen.queryByText('Connect Swiggy')).toBeNull()
 })
 
 it('sends approved coordinates, waits for selection and never mixes live items with demo carts', async () => {

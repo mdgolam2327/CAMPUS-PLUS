@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react'
 import { Field } from '../components/ui'
 import { apiMode } from '../services/backend'
 import {
-  DiscoveryError, swiggy, type Connection, type Dish, type Restaurant, type SwiggyResult,
+  DiscoveryError, messages, problem, swiggy, type Connection, type Dish, type Restaurant, type SwiggyResult,
 } from '../services/swiggy'
 
-const unavailable = 'Swiggy Discovery is unavailable. Please retry or choose Campus+ Demo.'
-const disconnected = 'Search is unavailable until you connect your account. Sign in only on Swiggy’s website.'
+const explain = (e: unknown) => e instanceof DiscoveryError ? e.message : messages.API
+const disconnected = 'Connect your Swiggy account to browse nearby restaurants. Sign in only on Swiggy’s website.'
 const estimate = (range?: string, minutes?: number) =>
   range || (minutes === undefined ? undefined : minutes + ' min')
 
@@ -26,8 +26,10 @@ function Dishes({ items }: { items: Dish[] }) {
   )) : <p>No matching dishes found.</p>
 }
 
-export default function SwiggyDiscovery() {
-  const [status, setStatus] = useState<Connection | 'checking'>(apiMode ? 'checking' : 'disabled')
+export default function SwiggyDiscovery({ returned }: { returned: string | null }) {
+  const [status, setStatus] = useState<Connection | 'checking' | 'mock' | 'failed'>(
+    apiMode ? 'checking' : 'mock',
+  )
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
   const [query, setQuery] = useState('')
@@ -54,42 +56,42 @@ export default function SwiggyDiscovery() {
     let timer: number
     async function check() {
       try {
-        const result = await swiggy<{ status: Connection }>('status', signal)
+        const result = await swiggy<{ status: Connection; reason?: string }>('status', signal)
         if (cancelled) return
-        if (status === 'pending' && result.status === 'disconnected')
-          setMessage('Swiggy authorization was cancelled, expired or unavailable. Please reconnect.')
+        if (result.status === 'disconnected') {
+          if (result.reason) setMessage(problem(result.reason))
+          else if (status === 'pending' || returned === 'return') setMessage(messages.SWIGGY_EXPIRED)
+          else if (returned) setMessage(problem(returned))
+        } else if (result.status === 'pending' && returned === 'SWIGGY_CALLBACK') {
+          setMessage(messages.SWIGGY_CALLBACK)
+        }
         setStatus(result.status)
         if (result.status === 'pending') timer = window.setTimeout(check, 2500)
-      } catch {
+      } catch (error) {
         if (!cancelled) {
-          setMessage(unavailable)
-          setStatus('disconnected')
+          setMessage(explain(error))
+          setStatus('failed')
         }
       }
     }
     void check()
     return () => { cancelled = true; clearTimeout(timer) }
-  }, [status, signal])
+  }, [status, signal, returned])
 
   async function connect() {
     setMessage('')
-    const tab = window.open('about:blank', '_blank')
-    if (!tab) {
-      setMessage('Allow a new tab for Swiggy sign-in and try again.')
-      return
-    }
-    tab.opener = null
     setLoading(true)
     try {
       const { url } = await swiggy<{ url: string }>('connect', signal, {})
       const destination = new URL(url)
-      if (destination.origin !== 'https://mcp.swiggy.com' || destination.pathname !== '/auth/authorize')
-        throw Error()
-      tab.location.replace(url)
-      setStatus('pending')
-    } catch {
-      tab.close()
-      setMessage(unavailable)
+      if (destination.origin !== 'https://mcp.swiggy.com' || destination.pathname !== '/auth/authorize' ||
+          destination.searchParams.get('redirect_uri') !== window.location.origin + '/v1/swiggy/callback')
+        throw new DiscoveryError(400, 'SWIGGY_CALLBACK')
+      window.location.assign(destination.href)
+    } catch (error) {
+      setMessage(explain(error))
+      if (error instanceof DiscoveryError && ['SESSION', 'OFFLINE', 'API'].includes(error.code))
+        setStatus('failed')
     } finally { setLoading(false) }
   }
 
@@ -119,12 +121,12 @@ export default function SwiggyDiscovery() {
       if (e instanceof DiscoveryError && e.status === 401) {
         setSearchTime(0)
         choose(undefined)
-        setStatus('disconnected')
-        setMessage('Authorization expired. Reconnect Swiggy or choose Campus+ Demo.')
+        setStatus(e.code === 'SESSION' ? 'failed' : 'disconnected')
+        setMessage(explain(e))
       } else if (e instanceof DiscoveryError && e.status === 409) {
         choose(undefined)
         setMessage('Search again and select an open restaurant.')
-      } else setMessage(unavailable)
+      } else setMessage(explain(e))
     } finally { setLoading(false) }
   }
 
@@ -134,8 +136,10 @@ export default function SwiggyDiscovery() {
     show(undefined)
     choose(undefined)
     setDish('')
-    const denied = () => {
-      setMessage('Location unavailable. Allow location in your browser or choose Campus+ Demo.')
+    const denied = (error?: GeolocationPositionError) => {
+      setMessage(error?.code === 1
+        ? 'Location permission denied. Allow location for localhost in your browser settings, then retry.'
+        : 'Location unavailable. Check location services and try again or choose Campus+ Demo.')
       setLoading(false)
     }
     if (!navigator.geolocation) return denied()
@@ -151,11 +155,18 @@ export default function SwiggyDiscovery() {
   return (
     <div className="conversation stack mt-5" style={{ overflowWrap: 'anywhere' }}>
       {message && <p className="warning" role="alert">{message}</p>}
-      {status === 'disabled' && (
+      {status === 'mock' && (
         <p className="panel" role="status">
-          Swiggy Discovery is unavailable in this mode. Use Campus+ Demo or open the configured
-          local app in API mode.
+          You’re using the offline demo. Run npm run dev:swiggy and open http://localhost:5173
+          to connect Swiggy.
         </p>
+      )}
+      {status === 'disabled' && <p className="panel" role="status">{messages.SWIGGY_DISABLED}</p>}
+      {status === 'mismatch' && <p className="panel" role="status">{messages.SWIGGY_CALLBACK}</p>}
+      {status === 'failed' && (
+        <button className="outline" onClick={() => { setMessage(''); setStatus('checking') }}>
+          Retry connection
+        </button>
       )}
       {status === 'checking' && <p role="status">Checking Swiggy access…</p>}
       {status === 'disconnected' && (
@@ -164,7 +175,7 @@ export default function SwiggyDiscovery() {
           <button className="primary" disabled={loading} onClick={connect}>Connect Swiggy</button>
         </div>
       )}
-      {status === 'pending' && <p role="status">Complete authorization in the Swiggy tab, then return here.</p>}
+      {status === 'pending' && <p role="status">Authorization is pending. Cancel to start again.</p>}
       {ready && (
         <form className="panel stack" onSubmit={(e) => { e.preventDefault(); search() }}>
           <Field label="Restaurant, cuisine or dish">

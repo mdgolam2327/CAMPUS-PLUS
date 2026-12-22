@@ -11,6 +11,8 @@ import { Page, Field, Empty, Photo, Rating, Section, Timer, useCart } from '../c
 import { SearchBar } from '../components/Search'
 import { DemandCard } from './Bids'
 import SwiggyDiscovery from './SwiggyDiscovery'
+import { swiggyDev } from '../services/swiggy'
+import { apiMode } from '../services/backend'
 function Sequence() {
   const [step, set] = useState(0)
   useEffect(() => {
@@ -35,10 +37,31 @@ function Sequence() {
   )
 }
 export default function Reverse() {
-  const [live, setLive] = useState(false)
   const s = useDemo(),
-    [params] = useSearchParams(),
+    [params, setParams] = useSearchParams(),
     q = params.get('q')
+  const returned = params.get('swiggy')
+  const [live, setLive] = useState(() => {
+    // A budget prompt from Home always belongs to the existing Campus+ matching flow.
+    if (!apiMode || q) return false
+    if (returned) return true
+    try {
+      return !!swiggyDev && sessionStorage.getItem('campus.reverse.discovery') === 'swiggy'
+    } catch { return false }
+  })
+  function selectDiscovery(next: boolean) {
+    if (swiggyDev && apiMode) {
+      try {
+        sessionStorage.setItem('campus.reverse.discovery', next ? 'swiggy' : 'demo')
+      } catch { /* The view still works without browser storage. */ }
+    }
+    if (!next && returned) {
+      const clean = new URLSearchParams(params)
+      clean.delete('swiggy')
+      setParams(clean, { replace: true })
+    }
+    setLive(next)
+  }
   const [prompt, setPrompt] = useState(q ?? s.prompt),
     [r, set] = useState<ReverseRequest | undefined>(() => (q ? parse(q, s) : s.draft))
   const [run, start] = useState(0),
@@ -67,10 +90,10 @@ export default function Reverse() {
   }
   const modes = (
     <div className="chips" role="group" aria-label="Discovery mode">
-      <button className={live ? '' : 'selected'} aria-pressed={!live} onClick={() => setLive(false)}>
+      <button className={live ? '' : 'selected'} aria-pressed={!live} onClick={() => selectDiscovery(false)}>
         Campus+ Demo
       </button>
-      <button className={live ? 'selected' : ''} aria-pressed={live} onClick={() => setLive(true)}>
+      <button className={live ? 'selected' : ''} aria-pressed={live} onClick={() => selectDiscovery(true)}>
         Swiggy Discovery
       </button>
     </div>
@@ -79,7 +102,7 @@ export default function Reverse() {
     return (
       <Page title="Reverse" sub="Browse nearby restaurants and menus. Discovery only.">
         {modes}
-        <SwiggyDiscovery />
+        <SwiggyDiscovery returned={returned} />
       </Page>
     )
   return (
