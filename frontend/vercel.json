@@ -2,6 +2,7 @@
   "rewrites": [
     { "source": "/health", "destination": "https://campus-plus-sbez.onrender.com/health" },
     { "source": "/v1/:path*", "destination": "https://campus-plus-sbez.onrender.com/v1/:path*" },
-    { "source": "/socket.io/:path*", "destination": "https://campus-plus-sbez.onrender.com/socket.io/:path*" }
+    { "source": "/socket.io/:path*", "destination": "https://campus-plus-sbez.onrender.com/socket.io/:path*" },
+    { "source": "/((?!v1|health|socket\\.io|assets/|images/|.*\\.).*)", "destination": "/index.html" }
   ]
 }

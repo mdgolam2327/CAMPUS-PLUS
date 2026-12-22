@@ -1,6 +1,6 @@
 # Optional Swiggy Food discovery for Reverse
 
-Campus+ Demo remains the default. The optional view is a local development integration. It requires an authorized Swiggy user and works only in the local API demo. It is disabled in production, offline mode and the standalone HTML.
+Campus+ Demo remains the default. Swiggy Discovery requires an authorized Swiggy user. On [Vercel and Render](HOSTED_DEPLOYMENT.md), open Reverse, choose Swiggy Discovery and sign in with an authorized Campus+ student account or private invitation. The browser-only demo stays available independently. The standalone HTML has no live connection.
 
 ## Run on a Mac
 
@@ -21,7 +21,7 @@ npm run dev:swiggy
 
 ## Access and privacy
 
-The server uses dynamic client registration, OAuth authorization code with PKCE S256 and scope `mcp:tools`. The exact browser callback is `http://localhost:5173/v1/swiggy/callback`. No manually entered client identifier, password, OTP, API key or environment file is required by Campus+. The [quickstart](https://mcp.swiggy.com/builders/docs/start/developer/) describes localhost development. If Swiggy rejects registration, the redirect or Food access, follow [access and onboarding](https://mcp.swiggy.com/builders/docs/operate/access/) to request staging access for that exact redirect and the Food server. Production requires separate review and an approved HTTPS redirect. This implementation is restricted to localhost.
+The server uses dynamic client registration, OAuth authorization code with PKCE S256 and scope `mcp:tools`. The [local development](https://mcp.swiggy.com/builders/docs/start/developer/) callback is `http://localhost:5173/v1/swiggy/callback`. The hosted callback is `https://campus-plus-azure.vercel.app/v1/swiggy/callback`. Swiggy handles its own sign-in. Follow [access and onboarding](https://mcp.swiggy.com/builders/docs/operate/access/) to request staging and production Food access and approval of the exact HTTPS redirect.
 
 Authorization belongs to an individual Campus+ session. The one-use sign-in flow lasts up to five minutes. A separate short-lived HttpOnly browser binding handles the OAuth redirect without weakening the existing Campus+ cookie. The backend keeps the Swiggy grant in memory for up to 15 minutes and tries one refresh on an HTTP 401. The configured launcher verifies and resumes the same demo student session across reloads. Signing out, changing demo accounts, resetting the demo or restarting the server ends the local connection. Disconnecting locally does not sign you out of Swiggy.
 

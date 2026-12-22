@@ -41,3 +41,16 @@ export function originPolicy(demo: boolean, env = process.env) {
   }
 }
 export type OriginPolicy = ReturnType<typeof originPolicy>
+
+// The callback has one canonical HTTPS origin. CORS aliases and forwarded headers
+// must never select the OAuth target.
+export function hostedDiscoverySite(env = process.env) {
+  if (env.NODE_ENV !== 'production') return
+  const frontend = env.FRONTEND_URL?.trim()
+  const backend = env.RENDER_EXTERNAL_HOSTNAME?.trim().toLowerCase()
+  if (!frontend || !backend || !/^[a-z0-9.-]+$/.test(backend)) return
+  const url = URL.parse(frontend)
+  if (!url || url.protocol !== 'https:' || frontend.replace(/\/$/, '') !== url.origin ||
+      !/^[a-z0-9.-]+$/.test(url.hostname) || loopback.test(url.host)) return
+  return { origin: url.origin, frontend: url.host, backend }
+}

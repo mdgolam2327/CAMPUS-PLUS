@@ -1,8 +1,10 @@
 import { Component, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, HashRouter } from 'react-router-dom'
+import { BrowserRouter, HashRouter, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { apiMode } from './services/backend'
+import { hosted } from './services/swiggy'
+import StudentAccess from './features/StudentAccess'
 import App from './App'
 import { api, persist, send } from './store'
 import { Skeleton } from './components/ui'
@@ -43,6 +45,7 @@ const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 })
 function Boot() {
+  const location = useLocation()
   const query = useQuery({ queryKey: ['demo'], queryFn: api.load, staleTime: Infinity })
   if (query.isError)
     return (
@@ -61,6 +64,8 @@ function Boot() {
     <div className="container">
       <Skeleton />
     </div>
+  ) : hosted && location.pathname !== '/reverse' && new URLSearchParams(location.search).get('mode') === 'api' ? (
+    <StudentAccess entry><App /></StudentAccess>
   ) : (
     <App />
   )

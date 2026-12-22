@@ -3,7 +3,7 @@ import type { Demo, Quote, ReverseRequest } from '../types'
 import type { Matches } from './mock/search'
 import { tiers } from '../utils/commerce'
 import { itemById } from '../data/catalog'
-import { swiggyDev } from './swiggy'
+import { hosted, swiggyDev } from './swiggy'
 
 type State = Demo & { revision: number; rules: number[][]; serverQuote?: Quote }
 type Socket = {
@@ -22,6 +22,9 @@ class HttpError extends Error {
 }
 export function chooseMode(configured = swiggyDev) {
   if (typeof window === 'undefined' || ('campusArt' in window && window.campusArt)) return false
+  // This transport drives the fictional commerce store, including role switches and demo login.
+  // Hosted discovery authenticates separately and never loads or writes that store.
+  if (hosted) return false
   const mode = new URLSearchParams(window.location.search).get('mode')
   // This launcher has its own default. Never inherit an earlier offline tab's preference.
   if (configured) return mode !== 'mock'
@@ -181,7 +184,7 @@ export function createBackend(
         throw Error('The Campus+ backend is starting. Wait for Campus+ ready, then retry.')
       throw Error('The Campus+ backend is offline or unreachable on port 4174. Restart npm run dev:swiggy and retry.')
     })
-    if (!health.demo) throw Error('Local demo login is disabled on this API.')
+    if (!health.demo) throw Error('This API requires a Campus+ student session. Open Reverse on the hosted site.')
     hasSockets = health.realtime === 'socket.io'
     let previous: string | null = null
     try {

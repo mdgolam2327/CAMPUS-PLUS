@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { accessKey } from './StudentAccess'
 import { Field } from '../components/ui'
 import { apiMode } from '../services/backend'
 import {
-  DiscoveryError, messages, problem, swiggy, type Connection, type Dish, type Restaurant, type SwiggyResult,
+  DiscoveryError, hosted, messages, problem, swiggy, type Connection, type Dish, type Restaurant, type SwiggyResult,
 } from '../services/swiggy'
 
 const explain = (e: unknown) => e instanceof DiscoveryError ? e.message : messages.API
@@ -27,8 +29,9 @@ function Dishes({ items }: { items: Dish[] }) {
 }
 
 export default function SwiggyDiscovery({ returned }: { returned: string | null }) {
+  const client = useQueryClient()
   const [status, setStatus] = useState<Connection | 'checking' | 'mock' | 'failed'>(
-    apiMode ? 'checking' : 'mock',
+    apiMode || hosted ? 'checking' : 'mock',
   )
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
@@ -40,6 +43,10 @@ export default function SwiggyDiscovery({ returned }: { returned: string | null 
   const [lifetime] = useState(() => new AbortController())
   const { signal } = lifetime
 
+  useEffect(() => {
+    if (hosted && message === messages.SESSION)
+      void client.invalidateQueries({ queryKey: accessKey })
+  }, [client, message])
   useEffect(() => () => lifetime.abort(), [lifetime])
   useEffect(() => {
     if (!searchTime) return
@@ -104,8 +111,8 @@ export default function SwiggyDiscovery({ returned }: { returned: string | null 
     try {
       await swiggy('disconnect', signal, {})
       setStatus('disconnected')
-    } catch {
-      setMessage('Could not disconnect. Retry or close the local server to end this session.')
+    } catch (error) {
+      setMessage(explain(error))
     } finally { setLoading(false) }
   }
 
@@ -138,7 +145,7 @@ export default function SwiggyDiscovery({ returned }: { returned: string | null 
     setDish('')
     const denied = (error?: GeolocationPositionError) => {
       setMessage(error?.code === 1
-        ? 'Location permission denied. Allow location for localhost in your browser settings, then retry.'
+        ? 'Location permission denied. Allow location for this site in your browser settings, then retry.'
         : 'Location unavailable. Check location services and try again or choose Campus+ Demo.')
       setLoading(false)
     }
@@ -157,8 +164,7 @@ export default function SwiggyDiscovery({ returned }: { returned: string | null 
       {message && <p className="warning" role="alert">{message}</p>}
       {status === 'mock' && (
         <p className="panel" role="status">
-          You’re using the offline demo. Run npm run dev:swiggy and open http://localhost:5173
-          to connect Swiggy.
+          You’re using the offline demo. Open the discovery-enabled Campus+ site to connect Swiggy.
         </p>
       )}
       {status === 'disabled' && <p className="panel" role="status">{messages.SWIGGY_DISABLED}</p>}

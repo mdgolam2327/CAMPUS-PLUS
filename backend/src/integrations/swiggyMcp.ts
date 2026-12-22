@@ -8,7 +8,6 @@ const host = 'https://mcp.swiggy.com'
 const food = host + '/food'
 export const origin = 'http://localhost:5173'
 export const callback = '/v1/swiggy/callback'
-const redirect = origin + callback
 const permitted: readonly DiscoveryTool[] = [
   'search_restaurants', 'search_menu', 'get_restaurant_menu',
 ]
@@ -49,7 +48,7 @@ export function authorizationFailure(error: unknown, description?: unknown) {
 }
 
 // Public native client. Swiggy documents JSON bodies for both exchange and refresh.
-export async function registerClient() {
+export async function registerClient(redirect: string) {
   const registration = await oauth('/auth/register', {
     client_name: 'Campus+ Reverse',
     redirect_uris: [redirect],
@@ -61,7 +60,7 @@ export async function registerClient() {
   return z.object({ client_id: z.string().min(1) }).parse(registration).client_id
 }
 
-export function beginAuthorization(clientId: string) {
+export function beginAuthorization(clientId: string, redirect: string) {
   const verifier = random(), state = random(), binding = random()
   const url = new URL('/auth/authorize', host)
   url.search = new URLSearchParams({
@@ -124,7 +123,7 @@ export class SwiggyFood implements AuthorizedTools {
     return response
   }
 
-  static async connect(code: string, verifier: string) {
+  static async connect(code: string, verifier: string, redirect: string) {
     // Demo startup does not depend on loading the MCP runtime.
     const { Client } = await import('@modelcontextprotocol/sdk/client/index.js')
     const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js')
